@@ -1,7 +1,7 @@
 import axios from "axios";
 
 const api = axios.create({
-    baseURL: "http://207.180.212.53/api",
+    baseURL: "https://beliefs-cir-william-meter.trycloudflare.com/api",
     headers: {
         Accept: "application/json",
         "Content-Type": "application/json",
