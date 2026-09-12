@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import api from "../api/axios";
 
 export default function Login() {
@@ -13,11 +13,25 @@ export default function Login() {
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState("");
 
+    const demoAccount = {
+        email: "production1@example.com",
+        password: "password1234",
+    };
+
     const handleChange = (e) => {
         setForm({
             ...form,
             [e.target.name]: e.target.value,
         });
+    };
+
+    const useDemoAccount = () => {
+        setForm({
+            email: demoAccount.email,
+            password: demoAccount.password,
+        });
+
+        setError("");
     };
 
     const handleSubmit = async (e) => {
@@ -90,6 +104,33 @@ export default function Login() {
                     Login to your account
                 </p>
 
+                {/* Demo Account */}
+                <div style={styles.demoBox}>
+                    <div style={styles.demoTitle}>
+                        Demo Account
+                    </div>
+
+                    <div style={styles.demoInfo}>
+                        <div>
+                            <strong>Email:</strong>{" "}
+                            {demoAccount.email}
+                        </div>
+
+                        <div>
+                            <strong>Password:</strong>{" "}
+                            {demoAccount.password}
+                        </div>
+                    </div>
+
+                    <button
+                        type="button"
+                        onClick={useDemoAccount}
+                        style={styles.demoButton}
+                    >
+                        Use Demo Account
+                    </button>
+                </div>
+
                 {error && (
                     <div style={styles.error}>
                         {error}
@@ -138,6 +179,19 @@ export default function Login() {
 
                 </form>
 
+                <div style={styles.footer}>
+                    <span>
+                        Don't have an account?
+                    </span>
+
+                    <Link
+                        to="/register"
+                        style={styles.link}
+                    >
+                        Create Account
+                    </Link>
+                </div>
+
             </div>
         </div>
     );
@@ -150,6 +204,8 @@ const styles = {
         justifyContent: "center",
         alignItems: "center",
         background: "#f5f7fb",
+        padding: "20px",
+        boxSizing: "border-box",
     },
 
     card: {
@@ -159,6 +215,7 @@ const styles = {
         borderRadius: "16px",
         boxShadow:
             "0 10px 40px rgba(0,0,0,0.08)",
+        boxSizing: "border-box",
     },
 
     logo: {
@@ -173,7 +230,39 @@ const styles = {
 
     subtitle: {
         color: "#777",
-        marginBottom: "30px",
+        marginBottom: "25px",
+    },
+
+    demoBox: {
+        padding: "16px",
+        marginBottom: "25px",
+        borderRadius: "10px",
+        background: "#f3f4f6",
+        border: "1px solid #e5e7eb",
+    },
+
+    demoTitle: {
+        fontSize: "15px",
+        fontWeight: "700",
+        marginBottom: "10px",
+    },
+
+    demoInfo: {
+        fontSize: "13px",
+        lineHeight: "1.8",
+        color: "#555",
+        marginBottom: "12px",
+    },
+
+    demoButton: {
+        width: "100%",
+        padding: "10px",
+        border: "1px solid #d1d5db",
+        borderRadius: "7px",
+        background: "#fff",
+        color: "#111827",
+        fontWeight: "600",
+        cursor: "pointer",
     },
 
     field: {
@@ -206,5 +295,20 @@ const styles = {
         borderRadius: "8px",
         background: "#fee2e2",
         color: "#b91c1c",
+    },
+
+    footer: {
+        marginTop: "25px",
+        display: "flex",
+        justifyContent: "center",
+        gap: "6px",
+        fontSize: "14px",
+        color: "#666",
+    },
+
+    link: {
+        color: "#111827",
+        fontWeight: "600",
+        textDecoration: "none",
     },
 };

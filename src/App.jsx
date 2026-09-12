@@ -6,6 +6,8 @@ import {
 } from "react-router-dom";
 
 import Login from "./pages/Login";
+import Register from "./pages/Register";
+
 import Products from "./pages/Products";
 import Cart from "./pages/Cart";
 import Checkout from "./pages/Checkout";
@@ -18,13 +20,25 @@ export default function App() {
         <BrowserRouter>
             <Routes>
 
-                {/* Public */}
+                {/* =========================
+                    Public Routes
+                ========================== */}
+
                 <Route
                     path="/login"
                     element={<Login />}
                 />
 
-                {/* Products */}
+                <Route
+                    path="/register"
+                    element={<Register />}
+                />
+
+
+                {/* =========================
+                    Protected Routes
+                ========================== */}
+
                 <Route
                     path="/products"
                     element={
@@ -34,7 +48,6 @@ export default function App() {
                     }
                 />
 
-                {/* Cart */}
                 <Route
                     path="/cart"
                     element={
@@ -44,7 +57,6 @@ export default function App() {
                     }
                 />
 
-                {/* Checkout */}
                 <Route
                     path="/checkout"
                     element={
@@ -54,7 +66,6 @@ export default function App() {
                     }
                 />
 
-                {/* Payment */}
                 <Route
                     path="/payment/:paymentId"
                     element={
@@ -64,7 +75,11 @@ export default function App() {
                     }
                 />
 
-                {/* Default */}
+
+                {/* =========================
+                    Default Route
+                ========================== */}
+
                 <Route
                     path="/"
                     element={
@@ -75,7 +90,11 @@ export default function App() {
                     }
                 />
 
-                {/* 404 */}
+
+                {/* =========================
+                    404
+                ========================== */}
+
                 <Route
                     path="*"
                     element={
