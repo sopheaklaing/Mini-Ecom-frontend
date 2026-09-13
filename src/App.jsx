@@ -59,6 +59,23 @@ export default function App() {
                         </ProtectedRoute>
                     }
                 />
+                <Route
+    path="/orders"
+    element={
+        <ProtectedRoute>
+            <OrderHistory />
+        </ProtectedRoute>
+    }
+/>
+
+<Route
+    path="/orders/:id"
+    element={
+        <ProtectedRoute>
+            <OrderDetail />
+        </ProtectedRoute>
+    }
+/>
 
                 <Route
                     path="/checkout"

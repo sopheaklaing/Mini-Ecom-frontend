@@ -1,4 +1,3 @@
-
 import { useCallback, useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { QRCodeSVG } from "qrcode.react";
@@ -32,18 +31,22 @@ export default function Payment() {
             console.log(
                 "========== PAYMENT STATUS =========="
             );
+
             console.log(
                 "FULL STATUS RESPONSE:",
                 response.data
             );
+
             console.log(
                 "TOP LEVEL STATUS:",
                 response.data?.status
             );
+
             console.log(
                 "DATA STATUS:",
                 response.data?.data?.status
             );
+
             console.log(
                 "===================================="
             );
@@ -231,8 +234,22 @@ export default function Payment() {
         await checkPaymentStatus();
     };
 
+    /*
+    |--------------------------------------------------------------------------
+    | Cancel Order
+    |--------------------------------------------------------------------------
+    |
+    | Backend route:
+    |
+    | POST /orders/{id}/cancel
+    |
+    | We use payment.order_id because the payment
+    | belongs to an order.
+    |
+    */
     const handleCancel = async () => {
-        if (!paymentId) {
+        if (!payment?.order_id) {
+            setError("Order ID is missing.");
             return;
         }
 
@@ -240,20 +257,25 @@ export default function Payment() {
             setCanceling(true);
             setError("");
 
+            console.log(
+                "CANCELLING ORDER:",
+                payment.order_id
+            );
+
             await api.post(
-                `/payments/${paymentId}/cancel`
+                `/orders/${payment.order_id}/cancel`
             );
 
             navigate("/orders");
         } catch (err) {
             console.error(
-                "CANCEL PAYMENT ERROR:",
-                err
+                "CANCEL ORDER ERROR:",
+                err.response?.data || err
             );
 
             setError(
                 err.response?.data?.message ||
-                    "Failed to cancel payment."
+                    "Failed to cancel order."
             );
         } finally {
             setCanceling(false);
@@ -293,6 +315,7 @@ export default function Payment() {
     return (
         <div className="min-h-screen bg-slate-50 px-4 py-8 text-slate-900 sm:px-6 lg:py-12">
             <div className="mx-auto max-w-5xl">
+
                 {/* Header */}
                 <div className="mb-7 flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
                     <div>
@@ -323,7 +346,8 @@ export default function Payment() {
 
                 {/* Main */}
                 <div className="grid gap-6 lg:grid-cols-[1fr_360px] lg:items-start">
-                    {/* QR section */}
+
+                    {/* QR Section */}
                     <section className="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
                         {payment?.qr_code ? (
                             <>
@@ -420,15 +444,18 @@ export default function Payment() {
                         )}
                     </section>
 
-                    {/* Payment details */}
+                    {/* Payment Details */}
                     <aside className="lg:sticky lg:top-6">
                         <div className="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm">
+
                             <h2 className="text-xl font-bold">
                                 Payment Details
                             </h2>
 
                             {payment && (
                                 <div className="mt-6 space-y-4">
+
+                                    {/* Payment ID */}
                                     <div className="flex justify-between gap-4">
                                         <span className="text-sm text-slate-500">
                                             Payment ID
@@ -439,6 +466,7 @@ export default function Payment() {
                                         </span>
                                     </div>
 
+                                    {/* Order ID */}
                                     <div className="flex justify-between gap-4">
                                         <span className="text-sm text-slate-500">
                                             Order ID
@@ -449,6 +477,7 @@ export default function Payment() {
                                         </span>
                                     </div>
 
+                                    {/* Amount */}
                                     <div className="flex justify-between gap-4">
                                         <span className="text-sm text-slate-500">
                                             Amount
@@ -464,6 +493,7 @@ export default function Payment() {
                                         </span>
                                     </div>
 
+                                    {/* Status */}
                                     <div className="flex justify-between gap-4">
                                         <span className="text-sm text-slate-500">
                                             Status
@@ -556,6 +586,8 @@ export default function Payment() {
 
                             {/* Actions */}
                             <div className="mt-5 space-y-3">
+
+                                {/* Confirm Payment */}
                                 {isPending &&
                                     !verificationLimited && (
                                         <button
@@ -572,6 +604,7 @@ export default function Payment() {
                                             {checking ? (
                                                 <>
                                                     <span className="h-4 w-4 animate-spin rounded-full border-2 border-white/30 border-t-white" />
+
                                                     Confirming
                                                     Payment...
                                                 </>
@@ -581,6 +614,7 @@ export default function Payment() {
                                         </button>
                                     )}
 
+                                {/* Cancel Order */}
                                 {isPending && (
                                     <button
                                         type="button"
@@ -595,10 +629,11 @@ export default function Payment() {
                                     >
                                         {canceling
                                             ? "Cancelling..."
-                                            : "Cancel Payment"}
+                                            : "Cancel Order"}
                                     </button>
                                 )}
 
+                                {/* Expired / Failed */}
                                 {(isExpired ||
                                     isFailed) && (
                                     <button

@@ -160,7 +160,12 @@ export default function Products() {
                         >
                             Cart
                         </button>
-
+                        <button
+    onClick={() => navigate("/orders")}
+    className="rounded-xl px-3 py-2 text-sm font-semibold text-slate-600 transition hover:bg-slate-100 hover:text-slate-900 sm:px-4"
+>
+    Orders
+</button>
                         <button
                             onClick={handleLogout}
                             className="rounded-xl bg-slate-900 px-3 py-2 text-sm font-semibold text-white transition hover:bg-slate-800 sm:px-4"

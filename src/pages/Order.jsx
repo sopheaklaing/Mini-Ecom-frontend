@@ -1,19 +1,9 @@
-
 import { useState } from "react";
 import { QRCodeSVG } from "qrcode.react";
 import api from "../api/axios";
 
-/**
- * Static KHQR
- *
- * Temporary QR used for testing.
- */
-const STATIC_QR =
-    "00020101021129200016sol_sopheak@bkrt5204599953038405802KH5911SOPHEAK SOL6010PHNOM PENH99170013178913663968863047CB4";
-
 function Order({ order }) {
-    const [payment, setPayment] =
-        useState(null);
+    const [payment, setPayment] = useState(null);
 
     const [creatingPayment, setCreatingPayment] =
         useState(false);
@@ -27,6 +17,11 @@ function Order({ order }) {
     const [message, setMessage] = useState("");
     const [error, setError] = useState("");
 
+    /*
+    |--------------------------------------------------------------------------
+    | Create Payment
+    |--------------------------------------------------------------------------
+    */
     const createPayment = async () => {
         if (!order?.id) {
             setError("Order ID not found.");
@@ -58,7 +53,7 @@ function Order({ order }) {
             );
         } catch (error) {
             console.error(
-                "Create payment error:",
+                "CREATE PAYMENT ERROR:",
                 error.response?.data || error
             );
 
@@ -72,6 +67,11 @@ function Order({ order }) {
         }
     };
 
+    /*
+    |--------------------------------------------------------------------------
+    | Generate Dynamic KHQR
+    |--------------------------------------------------------------------------
+    */
     const generateQr = async () => {
         if (!payment?.id) {
             setError("Payment ID not found.");
@@ -109,7 +109,7 @@ function Order({ order }) {
             );
         } catch (error) {
             console.error(
-                "Generate QR error:",
+                "GENERATE QR ERROR:",
                 error.response?.data || error
             );
 
@@ -123,6 +123,11 @@ function Order({ order }) {
         }
     };
 
+    /*
+    |--------------------------------------------------------------------------
+    | Check Payment Status
+    |--------------------------------------------------------------------------
+    */
     const checkPayment = async () => {
         if (!payment?.id) {
             setError("Payment ID not found.");
@@ -138,6 +143,34 @@ function Order({ order }) {
                 `/payments/${payment.id}/status`
             );
 
+            console.log(
+                "========== CHECK PAYMENT =========="
+            );
+
+            console.log(
+                "FULL RESPONSE:",
+                response.data
+            );
+
+            console.log(
+                "TOP LEVEL STATUS:",
+                response.data?.status
+            );
+
+            console.log(
+                "DATA:",
+                response.data?.data
+            );
+
+            console.log(
+                "DATA STATUS:",
+                response.data?.data?.status
+            );
+
+            console.log(
+                "==================================="
+            );
+
             const updatedPayment =
                 response.data?.data;
 
@@ -149,21 +182,65 @@ function Order({ order }) {
 
             setPayment(updatedPayment);
 
+            /*
+            |--------------------------------------------------------------------------
+            | Payment Status
+            |--------------------------------------------------------------------------
+            */
+
             if (
-                updatedPayment.status ===
-                "success"
+                response.data?.status === "paid" ||
+                updatedPayment.status === "paid"
             ) {
                 setMessage(
                     "Payment successful! 🎉"
                 );
-            } else {
-                setMessage(
-                    `Payment status: ${updatedPayment.status}`
-                );
+
+                return;
             }
+
+            if (
+                response.data?.status ===
+                "verification_limited"
+            ) {
+                setError(
+                    response.data?.message ||
+                        "Bakong verification limit has been exceeded. Please try again later."
+                );
+
+                return;
+            }
+
+            if (
+                response.data?.status === "expired" ||
+                updatedPayment.status === "expired"
+            ) {
+                setError(
+                    response.data?.message ||
+                        "Payment QR has expired."
+                );
+
+                return;
+            }
+
+            if (
+                response.data?.status === "failed" ||
+                updatedPayment.status === "failed"
+            ) {
+                setError(
+                    response.data?.message ||
+                        "Payment failed."
+                );
+
+                return;
+            }
+
+            setMessage(
+                `Payment status: ${updatedPayment.status}`
+            );
         } catch (error) {
             console.error(
-                "Check payment error:",
+                "CHECK PAYMENT ERROR:",
                 error.response?.data || error
             );
 
@@ -177,6 +254,11 @@ function Order({ order }) {
         }
     };
 
+    /*
+    |--------------------------------------------------------------------------
+    | No Order
+    |--------------------------------------------------------------------------
+    */
     if (!order) {
         return (
             <div className="mx-auto my-8 max-w-4xl rounded-2xl border border-slate-200 bg-white p-8 text-center shadow-sm">
@@ -196,11 +278,26 @@ function Order({ order }) {
         );
     }
 
+    /*
+    |--------------------------------------------------------------------------
+    | Payment Status
+    |--------------------------------------------------------------------------
+    */
     const isPaid =
-        payment?.status === "success";
+        payment?.status === "paid";
+
+    const isPending =
+        payment?.status === "pending";
+
+    const isExpired =
+        payment?.status === "expired";
+
+    const isFailed =
+        payment?.status === "failed";
 
     return (
         <div className="mx-auto my-8 max-w-5xl px-4 sm:px-6">
+
             {/* Header */}
             <div className="mb-6">
                 <p className="text-sm font-semibold uppercase tracking-wider text-slate-500">
@@ -225,8 +322,10 @@ function Order({ order }) {
                 </div>
             </div>
 
-            {/* Order information */}
+            {/* Order Information */}
             <div className="grid gap-4 sm:grid-cols-3">
+
+                {/* Total */}
                 <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
                     <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">
                         Order Total
@@ -237,6 +336,7 @@ function Order({ order }) {
                     </p>
                 </div>
 
+                {/* Order Status */}
                 <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
                     <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">
                         Order Status
@@ -247,22 +347,32 @@ function Order({ order }) {
                     </p>
                 </div>
 
+                {/* Payment */}
                 <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
                     <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">
                         Payment
                     </p>
 
-                    <p className="mt-2 text-lg font-bold">
-                        {isPaid
-                            ? "Paid"
-                            : "Pending"}
+                    <p
+                        className={`mt-2 text-lg font-bold capitalize ${
+                            isPaid
+                                ? "text-emerald-600"
+                                : isFailed ||
+                                    isExpired
+                                  ? "text-red-600"
+                                  : "text-amber-600"
+                        }`}
+                    >
+                        {payment?.status ||
+                            "Not Created"}
                     </p>
                 </div>
             </div>
 
-            {/* Shipping address */}
+            {/* Shipping Address */}
             <div className="mt-4 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
                 <div className="flex items-start gap-4">
+
                     <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-slate-100">
                         📍
                     </div>
@@ -276,6 +386,7 @@ function Order({ order }) {
                             {order.shipping_address}
                         </p>
                     </div>
+
                 </div>
             </div>
 
@@ -294,9 +405,11 @@ function Order({ order }) {
                 </div>
             )}
 
+            {/* Errors */}
             {error && (
                 <div className="mt-5 rounded-2xl border border-red-100 bg-red-50 p-4 text-sm text-red-700">
                     <div className="flex gap-3">
+
                         <span className="font-bold">
                             !
                         </span>
@@ -310,83 +423,17 @@ function Order({ order }) {
                                 {error}
                             </p>
                         </div>
+
                     </div>
                 </div>
             )}
 
-            {/* Static KHQR test */}
-            <div className="mt-6 rounded-2xl border border-dashed border-blue-300 bg-blue-50/50 p-6">
-                <div className="flex items-start gap-4">
-                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-blue-600 text-white">
-                        QR
-                    </div>
-
-                    <div>
-                        <h3 className="text-lg font-bold text-slate-900">
-                            Static KHQR Test
-                        </h3>
-
-                        <p className="mt-1 text-sm text-slate-500">
-                            Temporary QR for testing
-                            with the Bakong app.
-                        </p>
-                    </div>
-                </div>
-
-                <div className="mt-6 flex justify-center rounded-2xl bg-white p-6 shadow-sm">
-                    <QRCodeSVG
-                        value={STATIC_QR}
-                        size={260}
-                        level="L"
-                        includeMargin
-                    />
-                </div>
-
-                <div className="mt-5 grid gap-3 text-sm sm:grid-cols-3">
-                    <div className="rounded-xl bg-white p-3">
-                        <p className="text-xs text-slate-500">
-                            QR Type
-                        </p>
-                        <p className="mt-1 font-bold">
-                            Static
-                        </p>
-                    </div>
-
-                    <div className="rounded-xl bg-white p-3">
-                        <p className="text-xs text-slate-500">
-                            Initiation
-                        </p>
-                        <p className="mt-1 font-bold">
-                            11
-                        </p>
-                    </div>
-
-                    <div className="rounded-xl bg-white p-3">
-                        <p className="text-xs text-slate-500">
-                            Amount
-                        </p>
-                        <p className="mt-1 font-bold">
-                            No fixed amount
-                        </p>
-                    </div>
-                </div>
-
-                <details className="mt-5 rounded-xl bg-white p-4">
-                    <summary className="cursor-pointer text-sm font-semibold text-slate-700">
-                        Show Static QR Data
-                    </summary>
-
-                    <textarea
-                        readOnly
-                        value={STATIC_QR}
-                        className="mt-3 min-h-24 w-full rounded-lg border border-slate-200 bg-slate-50 p-3 font-mono text-xs text-slate-600 outline-none"
-                    />
-                </details>
-            </div>
-
             {/* Payment */}
             <div className="mt-6 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
+
+                {/* Payment Header */}
                 <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-start">
+
                     <div>
                         <p className="text-sm font-semibold uppercase tracking-wider text-slate-500">
                             Payment
@@ -404,7 +451,10 @@ function Order({ order }) {
                             className={`w-fit rounded-full px-3 py-1.5 text-xs font-bold uppercase tracking-wide ${
                                 isPaid
                                     ? "bg-emerald-100 text-emerald-700"
-                                    : "bg-amber-100 text-amber-700"
+                                    : isFailed ||
+                                        isExpired
+                                      ? "bg-red-100 text-red-700"
+                                      : "bg-amber-100 text-amber-700"
                             }`}
                         >
                             {payment.status}
@@ -412,8 +462,10 @@ function Order({ order }) {
                     )}
                 </div>
 
+                {/* Create Payment */}
                 {!payment && (
                     <div className="mt-7 rounded-2xl bg-slate-50 p-6 text-center">
+
                         <div className="text-4xl">
                             💳
                         </div>
@@ -442,10 +494,13 @@ function Order({ order }) {
                     </div>
                 )}
 
+                {/* Payment Exists */}
                 {payment && (
                     <>
-                        {/* Payment information */}
+                        {/* Payment Information */}
                         <div className="mt-7 grid gap-4 sm:grid-cols-3">
+
+                            {/* Amount */}
                             <div className="rounded-xl border border-slate-200 p-4">
                                 <p className="text-xs text-slate-500">
                                     Amount
@@ -453,10 +508,13 @@ function Order({ order }) {
 
                                 <p className="mt-1 text-xl font-extrabold">
                                     $
-                                    {payment.amount}
+                                    {
+                                        payment.amount
+                                    }
                                 </p>
                             </div>
 
+                            {/* Currency */}
                             <div className="rounded-xl border border-slate-200 p-4">
                                 <p className="text-xs text-slate-500">
                                     Currency
@@ -469,6 +527,7 @@ function Order({ order }) {
                                 </p>
                             </div>
 
+                            {/* Status */}
                             <div className="rounded-xl border border-slate-200 p-4">
                                 <p className="text-xs text-slate-500">
                                     Status
@@ -480,12 +539,16 @@ function Order({ order }) {
                                     }
                                 </p>
                             </div>
+
                         </div>
 
-                        {/* Generate QR */}
+                        {/* Generate KHQR */}
                         {!payment.qr_code &&
-                            !isPaid && (
+                            !isPaid &&
+                            !isExpired &&
+                            !isFailed && (
                                 <div className="mt-7 rounded-2xl bg-slate-50 p-6 text-center">
+
                                     <div className="text-4xl">
                                         📱
                                     </div>
@@ -514,14 +577,19 @@ function Order({ order }) {
                                             ? "Generating QR..."
                                             : "Generate KHQR"}
                                     </button>
+
                                 </div>
                             )}
 
-                        {/* Dynamic QR */}
+                        {/* Dynamic KHQR */}
                         {payment.qr_code && (
                             <div className="mt-7 rounded-3xl border border-slate-200 bg-slate-50 p-6 text-center sm:p-8">
+
                                 <div className="mx-auto max-w-md">
+
+                                    {/* QR Header */}
                                     <div className="mb-6">
+
                                         <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-slate-900 text-sm font-extrabold text-white">
                                             QR
                                         </div>
@@ -537,8 +605,10 @@ function Order({ order }) {
                                             this QR
                                             code.
                                         </p>
+
                                     </div>
 
+                                    {/* QR */}
                                     <div className="mx-auto flex w-fit rounded-2xl bg-white p-5 shadow-sm">
                                         <QRCodeSVG
                                             value={
@@ -550,7 +620,9 @@ function Order({ order }) {
                                         />
                                     </div>
 
+                                    {/* Amount */}
                                     <div className="mt-6 rounded-2xl bg-white p-5 shadow-sm">
+
                                         <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">
                                             Amount to Pay
                                         </p>
@@ -567,32 +639,61 @@ function Order({ order }) {
                                                 payment.currency
                                             }
                                         </p>
+
                                     </div>
 
-                                    {!isPaid && (
-                                        <button
-                                            onClick={
-                                                checkPayment
-                                            }
-                                            disabled={
-                                                checkingPayment
-                                            }
-                                            className="mt-5 flex w-full items-center justify-center gap-2 rounded-xl bg-slate-900 px-5 py-3.5 text-sm font-bold text-white transition hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-50"
-                                        >
-                                            {checkingPayment ? (
-                                                <>
-                                                    <span className="h-4 w-4 animate-spin rounded-full border-2 border-white/30 border-t-white" />
-                                                    Checking
-                                                    Payment...
-                                                </>
-                                            ) : (
-                                                "I Have Paid — Check Status"
-                                            )}
-                                        </button>
+                                    {/* Check Payment */}
+                                    {!isPaid &&
+                                        !isExpired &&
+                                        !isFailed && (
+                                            <button
+                                                onClick={
+                                                    checkPayment
+                                                }
+                                                disabled={
+                                                    checkingPayment
+                                                }
+                                                className="mt-5 flex w-full items-center justify-center gap-2 rounded-xl bg-slate-900 px-5 py-3.5 text-sm font-bold text-white transition hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-50"
+                                            >
+                                                {checkingPayment ? (
+                                                    <>
+                                                        <span className="h-4 w-4 animate-spin rounded-full border-2 border-white/30 border-t-white" />
+
+                                                        Checking
+                                                        Payment...
+                                                    </>
+                                                ) : (
+                                                    "I Have Paid — Check Status"
+                                                )}
+                                            </button>
+                                        )}
+
+                                    {/* Pending */}
+                                    {isPending && (
+                                        <div className="mt-5 rounded-2xl border border-amber-200 bg-amber-50 p-5">
+
+                                            <div className="text-3xl">
+                                                ⏳
+                                            </div>
+
+                                            <h4 className="mt-2 text-lg font-extrabold text-amber-800">
+                                                Payment Pending
+                                            </h4>
+
+                                            <p className="mt-1 text-sm text-amber-700">
+                                                Please complete
+                                                the payment
+                                                using your
+                                                Bakong app.
+                                            </p>
+
+                                        </div>
                                     )}
 
+                                    {/* Paid */}
                                     {isPaid && (
                                         <div className="mt-5 rounded-2xl border border-emerald-200 bg-emerald-50 p-5">
+
                                             <div className="text-3xl">
                                                 ✓
                                             </div>
@@ -619,20 +720,66 @@ function Order({ order }) {
                                                     }
                                                 </p>
                                             )}
+
                                         </div>
                                     )}
+
+                                    {/* Expired */}
+                                    {isExpired && (
+                                        <div className="mt-5 rounded-2xl border border-red-200 bg-red-50 p-5">
+
+                                            <div className="text-3xl">
+                                                ⏰
+                                            </div>
+
+                                            <h4 className="mt-2 text-lg font-extrabold text-red-800">
+                                                Payment Expired
+                                            </h4>
+
+                                            <p className="mt-1 text-sm text-red-700">
+                                                This payment
+                                                QR code has
+                                                expired.
+                                            </p>
+
+                                        </div>
+                                    )}
+
+                                    {/* Failed */}
+                                    {isFailed && (
+                                        <div className="mt-5 rounded-2xl border border-red-200 bg-red-50 p-5">
+
+                                            <div className="text-3xl">
+                                                ❌
+                                            </div>
+
+                                            <h4 className="mt-2 text-lg font-extrabold text-red-800">
+                                                Payment Failed
+                                            </h4>
+
+                                            <p className="mt-1 text-sm text-red-700">
+                                                The payment
+                                                could not be
+                                                completed.
+                                            </p>
+
+                                        </div>
+                                    )}
+
                                 </div>
                             </div>
                         )}
 
-                        {/* Debug */}
+                        {/* Debug QR Data */}
                         {payment.qr_code && (
                             <details className="mt-5 rounded-xl border border-slate-200 p-4">
+
                                 <summary className="cursor-pointer text-sm font-semibold text-slate-600">
                                     Debug QR Data
                                 </summary>
 
                                 <div className="mt-4 space-y-3">
+
                                     <p className="text-sm text-slate-600">
                                         <strong>
                                             QR Length:
@@ -651,6 +798,7 @@ function Order({ order }) {
                                         }
                                         className="min-h-28 w-full rounded-lg border border-slate-200 bg-slate-50 p-3 font-mono text-xs text-slate-600 outline-none"
                                     />
+
                                 </div>
                             </details>
                         )}
