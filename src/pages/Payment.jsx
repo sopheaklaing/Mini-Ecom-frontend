@@ -8,13 +8,27 @@ export default function Payment() {
     const navigate = useNavigate();
 
     const [payment, setPayment] = useState(null);
+
     const [loading, setLoading] = useState(true);
     const [checking, setChecking] = useState(false);
     const [canceling, setCanceling] = useState(false);
+
     const [error, setError] = useState("");
+
     const [verificationLimited, setVerificationLimited] =
         useState(false);
 
+    const [showCancelModal, setShowCancelModal] =
+        useState(false);
+
+    const [cancelSuccess, setCancelSuccess] =
+        useState(false);
+
+    /*
+    |--------------------------------------------------------------------------
+    | Check Payment Status
+    |--------------------------------------------------------------------------
+    */
     const checkPaymentStatus = useCallback(async () => {
         if (!paymentId || verificationLimited) {
             return;
@@ -54,6 +68,11 @@ export default function Payment() {
             const status = response.data?.status;
             const data = response.data?.data;
 
+            /*
+            |--------------------------------------------------------------------------
+            | Paid
+            |--------------------------------------------------------------------------
+            */
             if (
                 status === "paid" ||
                 data?.status === "paid"
@@ -67,10 +86,14 @@ export default function Payment() {
                 return;
             }
 
-            if (
-                status === "verification_limited"
-            ) {
+            /*
+            |--------------------------------------------------------------------------
+            | Verification Limited
+            |--------------------------------------------------------------------------
+            */
+            if (status === "verification_limited") {
                 setPayment(data);
+
                 setVerificationLimited(true);
 
                 setError(
@@ -81,6 +104,11 @@ export default function Payment() {
                 return;
             }
 
+            /*
+            |--------------------------------------------------------------------------
+            | Expired
+            |--------------------------------------------------------------------------
+            */
             if (
                 status === "expired" ||
                 data?.status === "expired"
@@ -95,6 +123,11 @@ export default function Payment() {
                 return;
             }
 
+            /*
+            |--------------------------------------------------------------------------
+            | Failed
+            |--------------------------------------------------------------------------
+            */
             if (
                 status === "failed" ||
                 data?.status === "failed"
@@ -109,9 +142,12 @@ export default function Payment() {
                 return;
             }
 
-            if (
-                status === "verification_error"
-            ) {
+            /*
+            |--------------------------------------------------------------------------
+            | Verification Error
+            |--------------------------------------------------------------------------
+            */
+            if (status === "verification_error") {
                 setPayment(data);
 
                 setError(
@@ -122,6 +158,11 @@ export default function Payment() {
                 return;
             }
 
+            /*
+            |--------------------------------------------------------------------------
+            | Pending
+            |--------------------------------------------------------------------------
+            */
             setPayment(data);
 
             setError(
@@ -174,6 +215,11 @@ export default function Payment() {
         verificationLimited,
     ]);
 
+    /*
+    |--------------------------------------------------------------------------
+    | Generate QR
+    |--------------------------------------------------------------------------
+    */
     const generateQr = useCallback(async () => {
         if (!paymentId) {
             setError("Payment ID is missing.");
@@ -219,10 +265,20 @@ export default function Payment() {
         }
     }, [paymentId]);
 
+    /*
+    |--------------------------------------------------------------------------
+    | Initial Load
+    |--------------------------------------------------------------------------
+    */
     useEffect(() => {
         generateQr();
     }, [generateQr]);
 
+    /*
+    |--------------------------------------------------------------------------
+    | Confirm Payment
+    |--------------------------------------------------------------------------
+    */
     const handleConfirmPayment = async () => {
         if (
             checking ||
@@ -236,16 +292,31 @@ export default function Payment() {
 
     /*
     |--------------------------------------------------------------------------
+    | Open Cancel Modal
+    |--------------------------------------------------------------------------
+    */
+    const openCancelModal = () => {
+        if (!payment?.order_id) {
+            setError("Order ID is missing.");
+            return;
+        }
+
+        setError("");
+        setShowCancelModal(true);
+    };
+
+    /*
+    |--------------------------------------------------------------------------
     | Cancel Order
     |--------------------------------------------------------------------------
     |
-    | Backend route:
+    | Backend:
     |
     | POST /orders/{id}/cancel
     |
-    | We use payment.order_id because the payment
-    | belongs to an order.
+    | pending → cancelled
     |
+    |--------------------------------------------------------------------------
     */
     const handleCancel = async () => {
         if (!payment?.order_id) {
@@ -262,11 +333,30 @@ export default function Payment() {
                 payment.order_id
             );
 
-            await api.post(
+            const response = await api.post(
                 `/orders/${payment.order_id}/cancel`
             );
 
-            navigate("/orders");
+            console.log(
+                "CANCEL ORDER RESPONSE:",
+                response.data
+            );
+
+            /*
+            |--------------------------------------------------------------------------
+            | Update local order/payment state
+            |--------------------------------------------------------------------------
+            */
+
+            setShowCancelModal(false);
+
+            /*
+            |--------------------------------------------------------------------------
+            | Show success modal
+            |--------------------------------------------------------------------------
+            */
+
+            setCancelSuccess(true);
         } catch (err) {
             console.error(
                 "CANCEL ORDER ERROR:",
@@ -282,10 +372,17 @@ export default function Payment() {
         }
     };
 
+    /*
+    |--------------------------------------------------------------------------
+    | Loading Screen
+    |--------------------------------------------------------------------------
+    */
     if (loading && !payment) {
         return (
             <div className="flex min-h-screen items-center justify-center bg-slate-50 px-5">
+
                 <div className="w-full max-w-sm rounded-3xl border border-slate-200 bg-white p-8 text-center shadow-sm">
+
                     <div className="mx-auto h-10 w-10 animate-spin rounded-full border-4 border-slate-200 border-t-slate-900" />
 
                     <h2 className="mt-5 text-xl font-bold text-slate-900">
@@ -300,6 +397,11 @@ export default function Payment() {
         );
     }
 
+    /*
+    |--------------------------------------------------------------------------
+    | Payment Status
+    |--------------------------------------------------------------------------
+    */
     const isPending =
         payment?.status === "pending";
 
@@ -312,13 +414,23 @@ export default function Payment() {
     const isFailed =
         payment?.status === "failed";
 
+    /*
+    |--------------------------------------------------------------------------
+    | Main UI
+    |--------------------------------------------------------------------------
+    */
     return (
         <div className="min-h-screen bg-slate-50 px-4 py-8 text-slate-900 sm:px-6 lg:py-12">
+
             <div className="mx-auto max-w-5xl">
 
-                {/* Header */}
+                {/* =========================
+                    Header
+                ========================== */}
                 <div className="mb-7 flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+
                     <div>
+
                         <p className="text-sm font-semibold uppercase tracking-wider text-slate-500">
                             Secure Checkout
                         </p>
@@ -332,6 +444,7 @@ export default function Payment() {
                             Bakong app to complete your
                             payment.
                         </p>
+
                     </div>
 
                     <button
@@ -344,14 +457,21 @@ export default function Payment() {
                     </button>
                 </div>
 
-                {/* Main */}
+                {/* =========================
+                    Main
+                ========================== */}
                 <div className="grid gap-6 lg:grid-cols-[1fr_360px] lg:items-start">
 
-                    {/* QR Section */}
+                    {/* =========================
+                        QR Section
+                    ========================== */}
                     <section className="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
+
                         {payment?.qr_code ? (
                             <>
+
                                 <div className="text-center">
+
                                     <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-slate-900 text-sm font-extrabold text-white">
                                         QR
                                     </div>
@@ -366,7 +486,9 @@ export default function Payment() {
                                     </p>
                                 </div>
 
+                                {/* QR */}
                                 <div className="mx-auto mt-7 flex w-fit rounded-3xl border border-slate-200 bg-white p-5 shadow-sm">
+
                                     <QRCodeSVG
                                         value={
                                             payment.qr_code
@@ -375,29 +497,35 @@ export default function Payment() {
                                         level="L"
                                         includeMargin
                                     />
+
                                 </div>
 
+                                {/* Amount */}
                                 <div className="mx-auto mt-6 max-w-sm rounded-2xl bg-slate-50 p-5 text-center">
+
                                     <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">
                                         Amount to Pay
                                     </p>
 
                                     <p className="mt-1 text-3xl font-extrabold text-slate-900">
                                         {payment.amount}{" "}
-                                        {
-                                            payment.currency
-                                        }
+                                        {payment.currency}
                                     </p>
+
                                 </div>
 
+                                {/* Pending Message */}
                                 {isPending && (
                                     <div className="mt-6 rounded-2xl border border-amber-100 bg-amber-50 p-4">
+
                                         <div className="flex gap-3">
+
                                             <span className="text-lg">
                                                 ⏳
                                             </span>
 
                                             <div>
+
                                                 <p className="text-sm font-bold text-amber-800">
                                                     Waiting for
                                                     payment
@@ -412,6 +540,7 @@ export default function Payment() {
                                                     Confirm
                                                     Payment.
                                                 </p>
+
                                             </div>
                                         </div>
                                     </div>
@@ -419,6 +548,7 @@ export default function Payment() {
                             </>
                         ) : (
                             <div className="py-16 text-center">
+
                                 <div className="text-5xl">
                                     📱
                                 </div>
@@ -433,19 +563,21 @@ export default function Payment() {
                                 </p>
 
                                 <button
-                                    onClick={
-                                        generateQr
-                                    }
+                                    onClick={generateQr}
                                     className="mt-6 rounded-xl bg-slate-900 px-6 py-3 text-sm font-bold text-white transition hover:bg-slate-800"
                                 >
                                     Try Again
                                 </button>
+
                             </div>
                         )}
                     </section>
 
-                    {/* Payment Details */}
+                    {/* =========================
+                        Payment Details
+                    ========================== */}
                     <aside className="lg:sticky lg:top-6">
+
                         <div className="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm">
 
                             <h2 className="text-xl font-bold">
@@ -457,6 +589,7 @@ export default function Payment() {
 
                                     {/* Payment ID */}
                                     <div className="flex justify-between gap-4">
+
                                         <span className="text-sm text-slate-500">
                                             Payment ID
                                         </span>
@@ -464,10 +597,12 @@ export default function Payment() {
                                         <span className="text-sm font-bold">
                                             #{payment.id}
                                         </span>
+
                                     </div>
 
                                     {/* Order ID */}
                                     <div className="flex justify-between gap-4">
+
                                         <span className="text-sm text-slate-500">
                                             Order ID
                                         </span>
@@ -475,26 +610,26 @@ export default function Payment() {
                                         <span className="text-sm font-bold">
                                             #{payment.order_id}
                                         </span>
+
                                     </div>
 
                                     {/* Amount */}
                                     <div className="flex justify-between gap-4">
+
                                         <span className="text-sm text-slate-500">
                                             Amount
                                         </span>
 
                                         <span className="text-sm font-bold">
-                                            {
-                                                payment.amount
-                                            }{" "}
-                                            {
-                                                payment.currency
-                                            }
+                                            {payment.amount}{" "}
+                                            {payment.currency}
                                         </span>
+
                                     </div>
 
                                     {/* Status */}
-                                    <div className="flex justify-between gap-4">
+                                    <div className="flex justify-between gap-4 items-center">
+
                                         <span className="text-sm text-slate-500">
                                             Status
                                         </span>
@@ -509,25 +644,29 @@ export default function Payment() {
                                                       : "bg-amber-100 text-amber-700"
                                             }`}
                                         >
-                                            {
-                                                payment.status
-                                            }
+                                            {payment.status}
                                         </span>
+
                                     </div>
                                 </div>
                             )}
 
                             <div className="my-6 border-t border-slate-200" />
 
-                            {/* Verification Limited */}
+                            {/* =========================
+                                Verification Limited
+                            ========================== */}
                             {verificationLimited && (
                                 <div className="rounded-2xl border border-amber-200 bg-amber-50 p-4">
+
                                     <div className="flex gap-3">
+
                                         <span className="text-lg">
                                             ⚠️
                                         </span>
 
                                         <div>
+
                                             <p className="text-sm font-bold text-amber-800">
                                                 Verification
                                                 temporarily
@@ -543,14 +682,18 @@ export default function Payment() {
                                                 try again
                                                 later.
                                             </p>
+
                                         </div>
                                     </div>
                                 </div>
                             )}
 
-                            {/* Success */}
+                            {/* =========================
+                                Success
+                            ========================== */}
                             {isPaid && (
                                 <div className="rounded-2xl border border-emerald-200 bg-emerald-50 p-5 text-center">
+
                                     <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-emerald-100 text-xl text-emerald-700">
                                         ✓
                                     </div>
@@ -565,14 +708,19 @@ export default function Payment() {
                                         Redirecting to
                                         orders...
                                     </p>
+
                                 </div>
                             )}
 
-                            {/* Error */}
+                            {/* =========================
+                                Error
+                            ========================== */}
                             {error &&
                                 !verificationLimited && (
                                     <div className="rounded-2xl border border-red-200 bg-red-50 p-4">
+
                                         <div className="flex gap-3">
+
                                             <span className="font-bold text-red-600">
                                                 !
                                             </span>
@@ -580,11 +728,14 @@ export default function Payment() {
                                             <p className="text-sm leading-5 text-red-700">
                                                 {error}
                                             </p>
+
                                         </div>
                                     </div>
                                 )}
 
-                            {/* Actions */}
+                            {/* =========================
+                                Actions
+                            ========================== */}
                             <div className="mt-5 space-y-3">
 
                                 {/* Confirm Payment */}
@@ -618,18 +769,14 @@ export default function Payment() {
                                 {isPending && (
                                     <button
                                         type="button"
-                                        onClick={
-                                            handleCancel
-                                        }
+                                        onClick={openCancelModal}
                                         disabled={
                                             checking ||
                                             canceling
                                         }
-                                        className="w-full rounded-xl border border-slate-200 bg-white px-5 py-3.5 text-sm font-semibold text-slate-700 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50"
+                                        className="w-full rounded-xl border border-red-200 bg-white px-5 py-3.5 text-sm font-semibold text-red-600 transition hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-50"
                                     >
-                                        {canceling
-                                            ? "Cancelling..."
-                                            : "Cancel Order"}
+                                        Cancel Order
                                     </button>
                                 )}
 
@@ -652,16 +799,124 @@ export default function Payment() {
 
                             {/* Security */}
                             <div className="mt-6 rounded-2xl bg-slate-50 p-4">
+
                                 <p className="text-xs leading-5 text-slate-500">
                                     🔒 Payment verification is
                                     handled through the Bakong
                                     payment system.
                                 </p>
+
                             </div>
                         </div>
                     </aside>
                 </div>
             </div>
+
+            {/* =====================================================
+                Cancel Confirmation Modal
+            ====================================================== */}
+            {showCancelModal && (
+                <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 px-4 backdrop-blur-sm">
+
+                    <div className="w-full max-w-md rounded-3xl bg-white p-6 shadow-2xl">
+
+                        {/* Icon */}
+                        <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-red-100">
+
+                            <span className="text-2xl font-bold text-red-600">
+                                !
+                            </span>
+
+                        </div>
+
+                        {/* Content */}
+                        <div className="mt-5 text-center">
+
+                            <h2 className="text-xl font-extrabold text-slate-900">
+                                Cancel Order?
+                            </h2>
+
+                            <p className="mt-2 text-sm leading-6 text-slate-500">
+                                Are you sure you want to
+                                cancel this order?
+                                This action cannot be undone.
+                            </p>
+
+                        </div>
+
+                        {/* Actions */}
+                        <div className="mt-6 grid grid-cols-2 gap-3">
+
+                            {/* Keep Order */}
+                            <button
+                                type="button"
+                                onClick={() =>
+                                    setShowCancelModal(false)
+                                }
+                                disabled={canceling}
+                                className="rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm font-bold text-slate-700 transition hover:bg-slate-50 disabled:opacity-50"
+                            >
+                                Keep Order
+                            </button>
+
+                            {/* Confirm Cancel */}
+                            <button
+                                type="button"
+                                onClick={handleCancel}
+                                disabled={canceling}
+                                className="rounded-xl bg-red-600 px-4 py-3 text-sm font-bold text-white transition hover:bg-red-700 disabled:cursor-not-allowed disabled:opacity-50"
+                            >
+                                {canceling
+                                    ? "Cancelling..."
+                                    : "Yes, Cancel"}
+                            </button>
+
+                        </div>
+                    </div>
+                </div>
+            )}
+
+            {/* =====================================================
+                Cancel Success Modal
+            ====================================================== */}
+            {cancelSuccess && (
+                <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 px-4 backdrop-blur-sm">
+
+                    <div className="w-full max-w-sm rounded-3xl bg-white p-6 text-center shadow-2xl">
+
+                        {/* Success Icon */}
+                        <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-emerald-100">
+
+                            <span className="text-2xl font-bold text-emerald-600">
+                                ✓
+                            </span>
+
+                        </div>
+
+                        {/* Content */}
+                        <h2 className="mt-5 text-xl font-extrabold text-slate-900">
+                            Order Cancelled
+                        </h2>
+
+                        <p className="mt-2 text-sm leading-6 text-slate-500">
+                            Your order has been
+                            cancelled successfully.
+                        </p>
+
+                        {/* View Orders */}
+                        <button
+                            type="button"
+                            onClick={() =>
+                                navigate("/orders")
+                            }
+                            className="mt-6 w-full rounded-xl bg-slate-900 px-5 py-3 text-sm font-bold text-white transition hover:bg-slate-800"
+                        >
+                            View Orders
+                        </button>
+
+                    </div>
+                </div>
+            )}
         </div>
     );
 }
