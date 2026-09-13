@@ -13,6 +13,9 @@ import Cart from "./pages/Cart";
 import Checkout from "./pages/Checkout";
 import Payment from "./pages/Payment";
 
+import OrderHistory from "./pages/OrderHistory";
+import OrderDetail from "./pages/OrderDetail";
+
 import ProtectedRoute from "./components/ProtectedRoute";
 
 export default function App() {
@@ -71,6 +74,31 @@ export default function App() {
                     element={
                         <ProtectedRoute>
                             <Payment />
+                        </ProtectedRoute>
+                    }
+                />
+
+
+                {/* =========================
+                    Order Routes
+                ========================== */}
+
+                {/* Order History */}
+                <Route
+                    path="/orders"
+                    element={
+                        <ProtectedRoute>
+                            <OrderHistory />
+                        </ProtectedRoute>
+                    }
+                />
+
+                {/* Order Detail */}
+                <Route
+                    path="/orders/:id"
+                    element={
+                        <ProtectedRoute>
+                            <OrderDetail />
                         </ProtectedRoute>
                     }
                 />
